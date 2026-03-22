@@ -1,0 +1,184 @@
+# RF Test Automation Pipeline - Test Suite Definitions
+# Based on Bluetooth BQP (Bluetooth Qualification Program) test specifications
+# Covers: BT Classic TX/RX, BLE TX/RX, and BT-WiFi Coexistence
+
+test_suites:
+
+  # ============================================================
+  # Bluetooth Classic Transmitter Tests (TRM01 - TRM14)
+  # Primary responsibility — validates RF TX parameters per BQP
+  # ============================================================
+  bt_classic_tx:
+    name: "Bluetooth Classic Transmitter Tests"
+    description: "Validates TX power, modulation, frequency accuracy, and spectral emissions per BQP"
+    product: "bluetooth_chip"
+
+    tests:
+      - name: "TRM01_Output_Power"
+        description: "Verify max peak and average RF output power over 20-80% burst, Class 1/2 limits"
+        command: "test_harness --mode bt_classic --test trm01 --channels 2402,2441,2480 --pattern PRBS"
+        timeout: 120
+        retry_count: 3
+
+      - name: "TRM05_20dB_Bandwidth"
+        description: "Verify 20dB bandwidth <= 1.0 MHz (1.5 MHz for EDR)"
+        command: "test_harness --mode bt_classic --test trm05 --channels 2402,2441,2480"
+        timeout: 90
+        retry_count: 2
+
+      - name: "TRM06_Adjacent_Channel_Power"
+        description: "Verify adjacent channel power: <= -20dBm at +/-2MHz, <= -40dBm at +/-3MHz"
+        command: "test_harness --mode bt_classic --test trm06 --channels 2405,2441,2477"
+        timeout: 180
+        retry_count: 3
+
+      - name: "TRM07_Modulation_Characteristics"
+        description: "GFSK modulation verification: df1avg >= 140kHz, df2avg/df1avg ratio >= 80%"
+        command: "test_harness --mode bt_classic --test trm07 --pattern alt4bit,alt1bit"
+        timeout: 120
+        retry_count: 2
+
+      - name: "TRM08_ICFT"
+        description: "Initial Carrier Frequency Tolerance: |f0 - fTX| <= 75kHz on preamble"
+        command: "test_harness --mode bt_classic --test trm08 --channels 2402,2441,2480"
+        timeout: 90
+        retry_count: 2
+
+      - name: "TRM09_Carrier_Freq_Drift"
+        description: "Carrier drift within packet: |fK+n - fK| <= 20kHz per 50us, +/-25/40kHz limits"
+        command: "test_harness --mode bt_classic --test trm09 --packet_types 1slot,3slot,5slot"
+        timeout: 150
+        retry_count: 3
+
+      - name: "TRM11_EDR_DEVM"
+        description: "EDR carrier freq stability and DEVM: RMS < 0.20 (EDR2), < 0.13 (EDR3)"
+        command: "test_harness --mode bt_classic --test trm11 --edr_types 2DH5,3DH5"
+        timeout: 180
+        retry_count: 2
+
+  # ============================================================
+  # Bluetooth Classic Receiver Tests (RCV01 - RCV10)
+  # Primary responsibility — validates RF RX sensitivity & immunity
+  # ============================================================
+  bt_classic_rx:
+    name: "Bluetooth Classic Receiver Tests"
+    description: "Validates RX sensitivity, BER, C/I performance, blocking, and intermodulation"
+    product: "bluetooth_chip"
+
+    tests:
+      - name: "RCV01_Sensitivity_Single_Slot"
+        description: "BER <= 0.1% for 1.6M bits at -70dBm with DH1, non-ideal TX impairments"
+        command: "test_harness --mode bt_classic_rx --test rcv01 --packet DH1 --power -70"
+        timeout: 300
+        retry_count: 3
+
+      - name: "RCV02_Sensitivity_Multi_Slot"
+        description: "BER <= 0.1% for 1.6M bits at -70dBm with DH5 multi-slot packets"
+        command: "test_harness --mode bt_classic_rx --test rcv02 --packet DH5 --power -70"
+        timeout: 300
+        retry_count: 3
+
+      - name: "RCV03_CI_Performance"
+        description: "BER with co/adjacent channel interferer: C/I ratios 11dB to -40dB sweep"
+        command: "test_harness --mode bt_classic_rx --test rcv03 --channels 2402,2441,2480"
+        timeout: 600
+        retry_count: 2
+
+      - name: "RCV04_Blocking_Performance"
+        description: "BER with CW interferer sweep 30MHz-12.75GHz at 2460MHz, <=24 exceptions"
+        command: "test_harness --mode bt_classic_rx --test rcv04 --freq 2460 --sweep 30M:12.75G"
+        timeout: 900
+        retry_count: 1
+
+      - name: "RCV05_Intermodulation"
+        description: "BER with dual interferers (CW + BT modulated) at -39dBm, |f1-f2|=3-5MHz"
+        command: "test_harness --mode bt_classic_rx --test rcv05 --freq 2441"
+        timeout: 300
+        retry_count: 2
+
+      - name: "RCV07_EDR_Sensitivity"
+        description: "EDR BER <= 7e-5 (1.6M bits) or <= 1e-4 (16M bits) at -70dBm, 2DH5/3DH5"
+        command: "test_harness --mode bt_classic_rx --test rcv07 --edr_types 2DH5,3DH5"
+        timeout: 600
+        retry_count: 2
+
+  # ============================================================
+  # Bluetooth Low Energy TX Tests (TRMLE01 - TRMLE07)
+  # Primary responsibility — BLE RF parameter validation
+  # ============================================================
+  ble_tx:
+    name: "Bluetooth Low Energy Transmitter Tests"
+    description: "Validates BLE TX power, in-band emissions, modulation, and carrier frequency"
+    product: "bluetooth_chip"
+
+    tests:
+      - name: "TRMLE01_Output_Power_NOC"
+        description: "BLE output power at Nominal Operating Conditions, PAV limits, PPeak <= PAV+3dB"
+        command: "test_harness --mode ble_tx --test trmle01 --channels 2402,2440,2480"
+        timeout: 90
+        retry_count: 2
+
+      - name: "TRMLE02_Output_Power_EOC"
+        description: "BLE output power at Extreme Operating Conditions (high/low temperature)"
+        command: "test_harness --mode ble_tx --test trmle02 --channels 2402,2440,2480 --eoc"
+        timeout: 120
+        retry_count: 2
+
+      - name: "TRMLE03_InBand_Emissions_NOC"
+        description: "In-band emissions: <= -20dBm at +/-2MHz, <= -30dBm at +/-3MHz"
+        command: "test_harness --mode ble_tx --test trmle03 --channels 2406,2440,2476"
+        timeout: 120
+        retry_count: 3
+
+      - name: "TRMLE05_Modulation_Chars"
+        description: "BLE GFSK modulation: df1avg, df2avg, ratio verification per BQP"
+        command: "test_harness --mode ble_tx --test trmle05 --pattern alt4bit,alt1bit"
+        timeout: 120
+        retry_count: 2
+
+      - name: "TRMLE06_Carrier_Freq_Offset_NOC"
+        description: "BLE carrier offset: fK <= fTX +/-150kHz, drift |fK+n-fK| <= 20kHz per 50us"
+        command: "test_harness --mode ble_tx --test trmle06 --channels 2402,2440,2480"
+        timeout: 90
+        retry_count: 2
+
+  # ============================================================
+  # BT-WiFi Coexistence Tests
+  # Integration testing — both radios enabled on Windows driver
+  # Not primary responsibility, but validates concurrent operation
+  # ============================================================
+  bt_wifi_coex:
+    name: "BT-WiFi Coexistence Tests"
+    description: "Validates BT performance when WiFi driver is co-running (shared antenna, driver coexistence)"
+    product: "combo_module"
+
+    tests:
+      - name: "COEX_BT_TX_WiFi_TX_2G"
+        description: "BT Classic TX while WiFi TX active on 2.4GHz — verify no power degradation"
+        command: "test_harness --mode coex --bt_action tx --wifi_action tx --wifi_band 2.4ghz"
+        timeout: 180
+        retry_count: 3
+
+      - name: "COEX_BT_RX_WiFi_TX_2G"
+        description: "BT Classic RX sensitivity while WiFi TX active on 2.4GHz — BER impact"
+        command: "test_harness --mode coex --bt_action rx --wifi_action tx --wifi_band 2.4ghz"
+        timeout: 180
+        retry_count: 3
+
+      - name: "COEX_BT_TX_WiFi_RX_5G"
+        description: "BT TX while WiFi RX on 5GHz — verify minimal cross-band interference"
+        command: "test_harness --mode coex --bt_action tx --wifi_action rx --wifi_band 5ghz"
+        timeout: 120
+        retry_count: 2
+
+      - name: "COEX_BLE_TX_WiFi_TX_2G"
+        description: "BLE TX while WiFi 2.4GHz TX — worst case same-band coexistence"
+        command: "test_harness --mode coex --bt_action ble_tx --wifi_action tx --wifi_band 2.4ghz"
+        timeout: 180
+        retry_count: 3
+
+      - name: "COEX_Arbitration_Stability"
+        description: "BT-WiFi arbiter stability: rapid alternating TX/RX for 10 minutes"
+        command: "test_harness --mode coex --test arbitration --duration 600"
+        timeout: 720
+        retry_count: 1

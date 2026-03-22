@@ -1,0 +1,91 @@
+# RF Test Automation Pipeline - Configuration Settings
+# Global configuration for pipeline behavior and output handling
+
+pipeline:
+  # Logging configuration
+  log_level: INFO  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  log_dir: ./logs
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  # Directory structure for test artifacts
+  raw_logs_dir: ./raw_logs
+  classified_logs_dir: ./classified_logs
+  results_dir: ./results
+  reports_dir: ./reports
+
+  # Test execution defaults
+  default_timeout: 300  # seconds
+  max_parallel_tests: 4  # number of concurrent test execution
+
+# Failure detection configuration
+failure_detection:
+  # Keywords to identify test failures in log files
+  failure_patterns:
+    - "FAIL"
+    - "ERROR"
+    - "Exception"
+    - "Timeout"
+    - "assertion failed"
+    - "connection lost"
+    - "sync lost"
+
+  # Severity levels for different failure types
+  severity_levels:
+    timeout: "CRITICAL"
+    connection_lost: "HIGH"
+    data_corruption: "HIGH"
+    invalid_response: "MEDIUM"
+    performance_degradation: "LOW"
+
+# Retry configuration
+retry:
+  # Enable automatic retry for failed tests
+  enable_auto_retry: true
+  # Exponential backoff: delay = initial_delay * (backoff_factor ^ attempt)
+  initial_delay: 5  # seconds
+  backoff_factor: 2.0
+  max_retries: 3
+  # Tests that should never be auto-retried (e.g., destructive tests)
+  exclude_patterns:
+    - "stress_"
+    - "erase_"
+
+# Email notification configuration
+email:
+  enabled: true #false
+  smtp_server: "smtp.gmail.com"
+  smtp_port: 587
+  use_tls: true
+  sender_email: "dannytuzoo@gmail.com"  # Set via environment variable EMAIL_SENDER
+  sender_password: ""  # Set via environment variable EMAIL_PASSWORD
+
+  # Notification recipients
+  recipients:
+    on_failure: ["dannytuzoo@gmail.com"]   # List of email addresses to notify on failure
+    on_completion: ["dannytuzoo@gmail.com"] # List of email addresses for completion reports
+
+  # Email content
+  include_failure_details: true
+
+# Report generation
+reporting:
+  # Report format and content
+  include_timestamps: true
+  include_duration: true
+  include_environment_info: true
+
+  # Statistics tracking
+  track_retry_history: true
+  track_test_duration: true
+
+  # Output formats
+  markdown_report: true
+  json_summary: true
+  html_report: false
+
+# Environment-specific settings
+environment:
+  product_name: "RF Hardware Module"
+  test_environment: "Development"
+  operator_id: ""  # Set via environment variable TEST_OPERATOR_ID
+  asset_id: ""     # Set via environment variable TEST_ASSET_ID
